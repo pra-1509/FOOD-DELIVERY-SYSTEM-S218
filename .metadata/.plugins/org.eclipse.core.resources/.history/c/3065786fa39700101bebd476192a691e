@@ -1,0 +1,36 @@
+@RestController
+@RequestMapping("/api/auth")
+@CrossOrigin(origins = "http://localhost:5176")
+public class AuthController {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @PostMapping("/register")
+    public String register(@RequestBody User user) {
+        if (userRepository.findByUsername(user.getUsername()).isPresent()) {
+            return "Username already exists";
+        }
+        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
+            return "Email already exists";
+        }
+
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        userRepository.save(user);
+
+        return "User registered successfully";
+    }
+
+    @PostMapping("/login")
+    public String login(@RequestBody User user) {
+        User existing = userRepository.findByUsername(user.getUsername()).orElse(null);
+        if (existing != null && passwordEncoder.matches(user.getPassword(), existing.getPassword())) {
+            return "Login successful";
+            // Optionally: generate JWT token here
+        }
+        return "Invalid username or password";
+    }
+}

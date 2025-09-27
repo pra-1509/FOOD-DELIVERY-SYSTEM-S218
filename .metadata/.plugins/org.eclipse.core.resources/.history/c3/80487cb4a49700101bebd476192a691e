@@ -1,0 +1,58 @@
+package com.fooddelivery.controller;
+
+import com.fooddelivery.model.User;
+import com.fooddelivery.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
+@CrossOrigin(origins = "http://localhost:5176")  // allow frontend
+public class AuthController {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    // REGISTER
+    @PostMapping("/register")
+    public ResponseEntity<Map<String, String>> register(@RequestBody User user) {
+
+        // Check if username exists
+        if (userRepository.findByUsername(user.getUsername()).isPresent()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Username already exists"));
+        }
+
+        // Check if email exists (optional)
+        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Email already exists"));
+        }
+
+        // Encode password and save user
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        userRepository.save(user);
+
+        return ResponseEntity.ok(Map.of("message", "User registered successfully"));
+    }
+
+    // LOGIN
+    @PostMapping("/login")
+    public ResponseEntity<Map<String, String>> login(@RequestBody User user) {
+        User existing = userRepository.findByUsername(user.getUsername()).orElse(null);
+
+        if (existing != null && passwordEncoder.matches(user.getPassword(), existing.getPassword())) {
+            // Optionally: generate JWT token here
+            return ResponseEntity.ok(Map.of("message", "Login successful"));
+        }
+
+        return ResponseEntity.status(401).body(Map.of("message", "Invalid username or password"));
+    }
+}
